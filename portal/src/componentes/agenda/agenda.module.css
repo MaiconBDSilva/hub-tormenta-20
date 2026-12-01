@@ -1,7 +1,7 @@
 @reference "../../app/globals.css";
 
 .agendaMain {
-  @apply relative min-h-screen w-full py-8 px-4 sm:px-6 lg:px-8 text-stone-100 overflow-x-clip;
+  @apply relative min-h-screen w-full pt-26 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-8 text-stone-100 overflow-x-clip;
 }
 
 .agendaContainer {

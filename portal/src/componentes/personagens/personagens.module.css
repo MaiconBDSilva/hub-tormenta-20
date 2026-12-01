@@ -575,7 +575,8 @@
 }
 
 .dotTreinoAtivo {
-  @apply bg-amber-400 shadow-[0_0_6px_rgba(251, 191, 36, 0.8)];
+  @apply bg-amber-400;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
 }
 
 .inputOficio {
@@ -614,7 +615,8 @@
 }
 
 .itemListCardAtivo {
-  @apply bg-amber-950/30 border-amber-500/60 shadow-[0_0_15px_rgba(245, 158, 11, 0.1)];
+  @apply bg-amber-950/30 border-amber-500/60;
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.1);
 }
 
 .inspectorCard {

@@ -1,7 +1,7 @@
 # Diretrizes do Projeto — Hub Tormenta 20
 
 ## 1. Diretório Base & Comandos
-- Todos os comandos `npm` (`npm run dev`, `npm run build`, `npm run build:wiki`, `npm run typecheck`, `npm run lint`, `npm test`) devem ser executados dentro de `portal/`.
+- Todos os comandos `npm` (`npm run dev`, `npm run build`, `npm run build:wiki`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:rules`) devem ser executados dentro de `portal/`.
 - No Windows PowerShell, caso a política de execução bloqueie `.ps1`, invoque `npm.cmd` e `npx.cmd`.
 
 ## 2. Regra Estrita de CSS Semântico & Modular (Proibição de "Sopa de Classes")
@@ -17,13 +17,14 @@
 - **Proibido** chamar `getDoc`, `getDocs`, `setDoc`, `updateDoc` ou `addDoc` diretamente em novos componentes ou páginas; centralize em `portal/src/servicos/` usando `sanitizarPayload` (contra `undefined`) e `writeBatch` para operações multi-documento.
 - Mantenha arquivos `page.tsx` como Server Components por padrão; use `"use client"` apenas nos componentes folha interativos.
 - Dados confidenciais ficam em subcoleções privadas (`personagens/{id}/privado/*`), nunca no documento raiz.
-- Ao editar regras de segurança, mantenha `firestore.rules` (raiz) e `portal/firestore.rules` 100% idênticos e publique com `npx -y firebase-tools@latest deploy --only firestore:rules` somente **após** o deploy do frontend.
+- Ao editar regras de segurança, mantenha `firestore.rules` (raiz) e `portal/firestore.rules` 100% idênticos. O CI (`.github/workflows/ci.yml`) valida a paridade e roda `npm run test:rules`, e o CD (`.github/workflows/deploy-firestore-rules.yml`) publica automaticamente as regras via Service Account **somente após** o deploy de produção da Vercel concluir com sucesso (`deployment_status`).
 
 ## 4. Testes & Validação Obrigatória
 - Após alterações em código TypeScript, Next.js ou CSS, execute dentro de `portal/`:
   1. `npm run typecheck` (`tsc --noEmit`)
   2. `npm run lint` (`eslint .`)
-  3. `npm test` (testes unitários em Node.js)
+  3. `npm test` (suíte unitária com Vitest)
   4. `npm run build`
+- Após alterações em `firestore.rules` / `portal/firestore.rules`, execute também `npm run test:rules` dentro de `portal/` (requer Java 21+).
 - Após alterações em `portal/wiki-quartz/`, execute `npm run build:wiki` dentro de `portal/`.
 - **Validação em navegador (Chrome DevTools):** NÃO executar por padrão a cada alteração; realizar somente quando solicitado explicitamente pelo usuário.

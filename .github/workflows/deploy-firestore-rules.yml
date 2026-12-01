@@ -1,0 +1,50 @@
+name: CD - Deploy Firestore Rules
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy-rules:
+    name: Publicar firestore.rules após deploy da Vercel
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.deployment_status.state == 'success' &&
+        github.event.deployment.environment == 'Production'
+      )
+
+    steps:
+      - name: Checkout do commit publicado em produção
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.ref }}
+
+      - name: Verificar paridade de firestore.rules
+        run: |
+          if ! cmp -s firestore.rules portal/firestore.rules; then
+            echo "ERRO: firestore.rules (raiz) e portal/firestore.rules estão divergentes!"
+            diff -u firestore.rules portal/firestore.rules || true
+            exit 1
+          fi
+
+      - name: Autenticar no Google Cloud / Firebase
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Publicar regras do Firestore
+        run: npx -y firebase-tools@latest deploy --only firestore:rules --project hub-tormenta-20

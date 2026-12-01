@@ -29,80 +29,10 @@ interface AbaPericiasProps {
   onAtualizacao: () => void;
 }
 
-const OPCOES_ATRIBUTOS: AtributoChaveSigla[] = [
-  "FOR",
-  "DES",
-  "CON",
-  "INT",
-  "SAB",
-  "CAR",
-];
-
-// Lista canônica das 28 perícias padrão de Tormenta 20
-const PERICIAS_PADRAO_T20: Omit<ItemPericia, "treinada" | "total">[] = [
-  { id: "acrobacia", nome: "Acrobacia", atributoChave: "DES" },
-  { id: "adestramento", nome: "Adestramento", atributoChave: "CAR" },
-  { id: "atletismo", nome: "Atletismo", atributoChave: "FOR" },
-  { id: "atuacao", nome: "Atuação", atributoChave: "CAR" },
-  { id: "cavalgar", nome: "Cavalgar", atributoChave: "DES" },
-  { id: "conhecimento", nome: "Conhecimento", atributoChave: "INT" },
-  { id: "cura", nome: "Cura", atributoChave: "SAB" },
-  { id: "diplomacia", nome: "Diplomacia", atributoChave: "CAR" },
-  { id: "enganacao", nome: "Enganação", atributoChave: "CAR" },
-  { id: "fortitude", nome: "Fortitude", atributoChave: "CON" },
-  { id: "furtividade", nome: "Furtividade", atributoChave: "DES" },
-  { id: "guerra", nome: "Guerra", atributoChave: "INT" },
-  { id: "iniciativa", nome: "Iniciativa", atributoChave: "DES" },
-  { id: "intimidacao", nome: "Intimidação", atributoChave: "CAR" },
-  { id: "intuicao", nome: "Intuição", atributoChave: "SAB" },
-  { id: "investigacao", nome: "Investigação", atributoChave: "INT" },
-  { id: "jogatina", nome: "Jogatina", atributoChave: "CAR" },
-  { id: "ladinagem", nome: "Ladinagem", atributoChave: "DES" },
-  { id: "luta", nome: "Luta", atributoChave: "FOR" },
-  { id: "misticismo", nome: "Misticismo", atributoChave: "INT" },
-  { id: "nobreza", nome: "Nobreza", atributoChave: "INT" },
-  { id: "oficio_principal", nome: "Ofício (Geral)", atributoChave: "INT" },
-  { id: "percepcao", nome: "Percepção", atributoChave: "SAB" },
-  { id: "pilotagem", nome: "Pilotagem", atributoChave: "DES" },
-  { id: "pontaria", nome: "Pontaria", atributoChave: "DES" },
-  { id: "reflexos", nome: "Reflexos", atributoChave: "DES" },
-  { id: "religiao", nome: "Religião", atributoChave: "SAB" },
-  { id: "sobrevivencia", nome: "Sobrevivência", atributoChave: "SAB" },
-  { id: "vontade", nome: "Vontade", atributoChave: "SAB" },
-];
-
-function construirListaPericias(periciasSalvas: ItemPericia[] = []): ItemPericia[] {
-  const mapaSalvas = new Map(periciasSalvas.map((p) => [p.id, p]));
-
-  // 1. Perícias canônicas
-  const lista = PERICIAS_PADRAO_T20.map((padrao) => {
-    const existente = mapaSalvas.get(padrao.id);
-    return {
-      id: padrao.id,
-      nome: padrao.nome,
-      atributoChave: existente?.atributoChave || padrao.atributoChave,
-      treinada: Boolean(existente?.treinada),
-      total: existente?.total ?? 0,
-      ehOficioPersonalizado: false,
-    };
-  });
-
-  // 2. Ofícios customizados salvos
-  periciasSalvas.forEach((p) => {
-    if (p.ehOficioPersonalizado) {
-      lista.push({
-        id: p.id,
-        nome: p.nome,
-        atributoChave: p.atributoChave || "INT",
-        treinada: Boolean(p.treinada),
-        total: p.total ?? 0,
-        ehOficioPersonalizado: true,
-      });
-    }
-  });
-
-  return lista;
-}
+import {
+  OPCOES_ATRIBUTOS,
+  construirListaPericias,
+} from "@/utilitarios/CalculosPericiasT20";
 
 export function AbaPericias({
   personagem,

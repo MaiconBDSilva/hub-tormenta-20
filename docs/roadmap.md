@@ -39,24 +39,23 @@ flowchart TD
 
 ---
 
-### 3ª Prioridade: CI/CD & Deploy Automático das Regras do Firebase
+### 3ª Prioridade: CI/CD & Deploy Automático das Regras do Firebase *(Concluído)*
 
-* **Objetivo:** Eliminar a necessidade de publicar manualmente as regras de segurança no console do Firebase.
-* **Arquitetura Prevista:**
-  - **GitHub Actions:** Workflow acionado em commits na branch `main` que tocarem em `firestore.rules`.
-  - **Action Oficial:** `w9jds/firebase-action` com token de serviço de deploy (`FIREBASE_TOKEN`).
-  - **Validação Prévia:** `firebase-tools` executando `firebase firestore:rules:stage` para validar sintaxe antes de aplicar em produção.
+* **Objetivo:** Eliminar a necessidade de publicar manualmente as regras de segurança no console do Firebase e garantir qualidade contínua antes de cada merge.
+* **Arquitetura Implementada:**
+  - **CI (`.github/workflows/ci.yml`):** Executado em `push` e `pull_request` para `main`, validando paridade entre `firestore.rules` e `portal/firestore.rules`, `typecheck`, `lint`, `npm test`, `npm run build`, `npm run test:rules` (Firestore Emulator com Java 21) e `npm run build:wiki`.
+  - **CD (`.github/workflows/deploy-firestore-rules.yml`):** Disparado automaticamente via `deployment_status` (`state == 'success'` em `Production` na Vercel) ou manualmente (`workflow_dispatch`), autenticando via Service Account (`FIREBASE_SERVICE_ACCOUNT`) e aplicando `firebase-tools deploy --only firestore:rules`.
 
 ---
 
-### 4ª Prioridade: Suíte de Testes Unitários
+### 4ª Prioridade: Suíte de Testes Unitários *(Concluído)*
 
-* **Objetivo:** Garantir que cálculos de regras de Tormenta 20 e conversores de compêndio permaneçam estáveis a cada alteração.
-* **Escopo dos Testes:**
-  - Cálculo de perícias de T20 (treino + metade do nível + modificador de atributo).
-  - Conversores de dados do Foundry (`FormatadorPoderesT20`, `FormatadorEquipamentosT20`, `FormatadorMagiasT20`).
-  - Sanitizador de payloads do Firestore (garantir zero valores `undefined`).
-  - Framework recomendado: **Vitest** (rápido e nativamente integrado ao TypeScript/Turbopack).
+* **Objetivo:** Garantir que cálculos de regras de Tormenta 20, validações de segurança e conversores de compêndio permaneçam estáveis a cada alteração.
+* **Escopo Implementado:**
+  - **Framework:** **Vitest** (`portal/vitest.config.ts`) com cobertura V8 (`@vitest/coverage-v8`) e `@firebase/rules-unit-testing`.
+  - **Regras T20:** Cálculos puros de perícias extraídos para `portal/src/utilitarios/CalculosPericiasT20.ts` e testados.
+  - **Conversores & Sanitização:** `SanitizadorFoundry`, `FormatadorPoderesT20`, `FormatadorEquipamentosT20`, `FormatadorMagiasT20` e `sanitizarPayload`.
+  - **Segurança & Serviços:** Validação anti-SSRF em `ValidacaoFoundry.ts`, camada de serviços (`personagensService`, `usuariosService`) com mocks e testes das `firestore.rules` no Emulator.
 
 ---
 

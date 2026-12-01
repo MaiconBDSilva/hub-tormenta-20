@@ -14,7 +14,8 @@ Este documento reúne todas as decisões de engenharia, arquitetura de software,
 | **Ícones** | Lucide React | Ícones vetoriais modernos (`Calendar`, `Shield`, `Sparkles`, `BookOpen`, `Sword`, etc.). |
 | **Wiki / Lore** | Quartz 5.0 (Digital Garden) | Compilação estática a partir das notas do Obsidian para `portal/public/wiki/`, servida via CDN da Vercel. |
 | **Autenticação & Banco** | Firebase v11+ (Auth + Firestore) | Auth com Google Provider e Firestore para leitura e persistência em nuvem. |
-| **Hospedagem & CI/CD** | Vercel | Deploy contínuo via GitHub na branch `main`. |
+| **Hospedagem & CI/CD** | Vercel + GitHub Actions | Deploy contínuo do frontend na Vercel (`main`), CI completo e CD automático de `firestore.rules` via Service Account após deploy de produção. |
+| **Testes & Qualidade** | Vitest + Rules Unit Testing | Suíte unitária (cálculos T20, compêndio, anti-SSRF, serviços) e testes das `firestore.rules` no Firebase Emulator. |
 
 ---
 

@@ -1,0 +1,118 @@
+name: CI - Hub Tormenta 20
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade-portal:
+    name: Typecheck, Lint, Testes e Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portal
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Verificar paridade de firestore.rules
+        working-directory: .
+        run: |
+          if ! cmp -s firestore.rules portal/firestore.rules; then
+            echo "ERRO: firestore.rules (raiz) e portal/firestore.rules estão divergentes!"
+            diff -u firestore.rules portal/firestore.rules || true
+            exit 1
+          fi
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: portal/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testes Unitários (Vitest)
+        run: npm test
+
+      - name: Build Next.js
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: "ci-placeholder-api-key"
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "hub-tormenta-20.firebaseapp.com"
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: "hub-tormenta-20"
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: "hub-tormenta-20.firebasestorage.app"
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "000000000000"
+          NEXT_PUBLIC_FIREBASE_APP_ID: "1:000000000000:web:ciplaceholder"
+        run: npm run build
+
+  testes-regras-firestore:
+    name: Testes das Regras do Firestore (Emulator)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: portal/package-lock.json
+
+      - name: Configurar Java (Firebase Emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Instalar dependências do portal
+        working-directory: portal
+        run: npm ci
+
+      - name: Executar testes das regras com Firestore Emulator
+        working-directory: portal
+        run: npm run test:rules
+
+  validar-wiki:
+    name: Build da Wiki Quartz
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portal/wiki-quartz
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: portal/wiki-quartz/package-lock.json
+
+      - name: Instalar dependências da Wiki
+        run: npm ci
+
+      - name: Build da Wiki Quartz
+        working-directory: portal
+        run: npm run build:wiki

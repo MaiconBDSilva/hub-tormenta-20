@@ -42,7 +42,7 @@ flowchart TD
 
 * **Objetivo:** Eliminar a necessidade de publicar manualmente as regras de segurança no console do Firebase e garantir qualidade contínua antes de cada merge.
 * **Arquitetura Implementada:**
-  - **CI (`.github/workflows/ci.yml`):** Executado em `push` e `pull_request` para `main`, validando paridade entre `firestore.rules` e `portal/firestore.rules`, `typecheck`, `lint`, `npm test`, `npm run build`, `npm run test:rules` (Firestore Emulator com Java 21) e `npm run build:wiki`.
+  - **CI (`.github/workflows/ci.yml`):** Executado em `push` e `pull_request` para `main`, validando paridade entre `firestore.rules` e `portal/firestore.rules`, `typecheck`, `lint`, `npm test`, `npm run build` e `npm run test:rules` (Firestore Emulator com Java 21).
   - **CD (`.github/workflows/deploy-firestore-rules.yml`):** Disparado automaticamente via `deployment_status` (`state == 'success'` em `Production` na Vercel) ou manualmente (`workflow_dispatch`), autenticando via Service Account (`FIREBASE_SERVICE_ACCOUNT`) e aplicando `firebase-tools deploy --only firestore:rules`.
 
 ---

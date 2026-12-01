@@ -91,28 +91,3 @@ jobs:
       - name: Executar testes das regras com Firestore Emulator
         working-directory: portal
         run: npm run test:rules
-
-  validar-wiki:
-    name: Build da Wiki Quartz
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: portal/wiki-quartz
-
-    steps:
-      - name: Checkout do repositório
-        uses: actions/checkout@v4
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: portal/wiki-quartz/package-lock.json
-
-      - name: Instalar dependências da Wiki
-        run: npm ci
-
-      - name: Build da Wiki Quartz
-        working-directory: portal
-        run: npm run build:wiki

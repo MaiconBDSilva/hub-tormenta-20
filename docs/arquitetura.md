@@ -97,6 +97,7 @@ hub-tormenta-20/
 │   │   │   ├── globals.css             <-- Design System Tormenta 20 (classes .t20-*)
 │   │   │   ├── layout.tsx              <-- RootLayout com AuthProvider e MenuFixo
 │   │   │   ├── page.tsx                <-- Landing page principal (HeroSection e Sessões)
+│   │   │   ├── agenda/page.tsx         <-- Agenda estilo When2Meet em tempo real
 │   │   │   ├── login/page.tsx          <-- Autenticação com Google Provider
 │   │   │   ├── painel/page.tsx         <-- Painel do Mestre orquestrado em 3 abas
 │   │   │   ├── personagens/
@@ -104,6 +105,7 @@ hub-tormenta-20/
 │   │   │   │   └── [id]/page.tsx       <-- Ficha Imersiva Modular (6 abas temáticas)
 │   │   │   └── wikitormenta/page.tsx   <-- Iframe isolado servindo a wiki Quartz
 │   │   ├── componentes/
+│   │   │   ├── agenda/                 <-- Grade When2Meet, heatmap, painel lateral e modais
 │   │   │   ├── hero/
 │   │   │   │   ├── HeroSection.tsx     <-- Seção principal com status dinâmico da mesa
 │   │   │   │   ├── SessionCard.tsx     <-- Card da próxima/última sessão com skeleton

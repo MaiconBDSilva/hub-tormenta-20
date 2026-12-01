@@ -56,6 +56,7 @@ desktop.ini
 # Vercel & Firebase Cache
 .vercel/
 .firebase/
+.firebase-emulator-data/
 
 # Quartz / Wiki Cache e Saídas Antigas Acidentais
 portal/wiki-quartz/.quartz/

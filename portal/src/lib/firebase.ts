@@ -1,6 +1,10 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import {
+  connectAuthEmulator,
+  getAuth,
+  GoogleAuthProvider,
+} from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 
 // As chaves são lidas de forma agnóstica via process.env.
 // No ambiente local, o Next.js consome do .env.local.
@@ -20,5 +24,20 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 export const db = getFirestore(app);
+
+const globalComEmulador = globalThis as typeof globalThis & {
+  __t20FirebaseEmulatorsConectados?: boolean;
+};
+
+if (
+  process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === "true" &&
+  !globalComEmulador.__t20FirebaseEmulatorsConectados
+) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", {
+    disableWarnings: true,
+  });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  globalComEmulador.__t20FirebaseEmulatorsConectados = true;
+}
 
 export default app;

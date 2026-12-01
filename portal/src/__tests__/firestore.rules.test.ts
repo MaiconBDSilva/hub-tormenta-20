@@ -189,4 +189,117 @@ describe("Regras de Segurança do Firestore (firestore.rules)", () => {
     await assertFails(getDoc(doc(mestreDb, "outraColecao", "doc1")));
     await assertFails(setDoc(doc(mestreDb, "outraColecao", "doc1"), { a: 1 }));
   });
+
+  it("permite leitura pública de agendamentos e restringe criação/edição ao Mestre", async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const jogadorDb = testEnv.authenticatedContext("uid_jogador_1").firestore();
+    const mestreDb = testEnv.authenticatedContext("uid_mestre").firestore();
+
+    const agendamentoValido = {
+      titulo: "Sessão 12 — Yuvalin",
+      status: "aberta",
+      datas: ["2026-12-05", "2026-12-06"],
+      horaInicio: 18,
+      horaFim: 23,
+      quorumMinimo: 4,
+      fusoHorario: "America/Sao_Paulo",
+      sincronizadoComHome: true,
+      criadoPorUid: "uid_mestre",
+      criadoPorNome: "Mestre",
+      criadoEm: "2026-12-01T14:00:00.000Z",
+      atualizadoEm: "2026-12-01T14:00:00.000Z",
+    };
+
+    await assertFails(setDoc(doc(anonDb, "agendamentos", "ag_1"), agendamentoValido));
+    await assertFails(setDoc(doc(jogadorDb, "agendamentos", "ag_1"), agendamentoValido));
+    await assertSucceeds(setDoc(doc(mestreDb, "agendamentos", "ag_1"), agendamentoValido));
+    await assertSucceeds(getDoc(doc(anonDb, "agendamentos", "ag_1")));
+
+    // Validação de limites: horaFim <= horaInicio deve falhar
+    await assertFails(
+      setDoc(doc(mestreDb, "agendamentos", "ag_invalido"), {
+        ...agendamentoValido,
+        horaInicio: 20,
+        horaFim: 20,
+      })
+    );
+  });
+
+  it("controla votos na agenda por dono, status aberta e impede falsificação de ehMestre", async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const j1Db = testEnv.authenticatedContext("uid_jogador_1").firestore();
+    const j2Db = testEnv.authenticatedContext("uid_jogador_2").firestore();
+    const mestreDb = testEnv.authenticatedContext("uid_mestre").firestore();
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "agendamentos", "ag_aberta"), {
+        titulo: "Sessão 12",
+        status: "aberta",
+        datas: ["2026-12-05"],
+        horaInicio: 18,
+        horaFim: 23,
+        quorumMinimo: 3,
+        fusoHorario: "America/Sao_Paulo",
+        sincronizadoComHome: true,
+        criadoPorUid: "uid_mestre",
+        criadoPorNome: "Mestre",
+        criadoEm: "2026-12-01T14:00:00.000Z",
+        atualizadoEm: "2026-12-01T14:00:00.000Z",
+      });
+      await setDoc(doc(db, "agendamentos", "ag_fechada"), {
+        titulo: "Sessão 11",
+        status: "confirmada",
+        datas: ["2026-11-28"],
+        horaInicio: 18,
+        horaFim: 23,
+        quorumMinimo: 3,
+        fusoHorario: "America/Sao_Paulo",
+        sincronizadoComHome: true,
+        criadoPorUid: "uid_mestre",
+        criadoPorNome: "Mestre",
+        criadoEm: "2026-11-20T14:00:00.000Z",
+        atualizadoEm: "2026-11-21T14:00:00.000Z",
+      });
+    });
+
+    const votoJ1 = {
+      uid: "uid_jogador_1",
+      nomeExibicao: "Valeros",
+      personagemId: "pers_1",
+      ehMestre: false,
+      slots: ["2026-12-05T19:00"],
+      atualizadoEm: "2026-12-01T14:10:00.000Z",
+    };
+
+    // Jogador 1 vota em si mesmo na votação aberta e leitura é pública
+    await assertSucceeds(setDoc(doc(j1Db, "agendamentos", "ag_aberta/votos/uid_jogador_1"), votoJ1));
+    await assertSucceeds(getDoc(doc(anonDb, "agendamentos", "ag_aberta/votos/uid_jogador_1")));
+
+    // Jogador 2 não pode votar pelo Jogador 1
+    await assertFails(setDoc(doc(j2Db, "agendamentos", "ag_aberta/votos/uid_jogador_1"), votoJ1));
+
+    // Jogador 1 não pode falsificar ehMestre: true
+    await assertFails(
+      setDoc(doc(j1Db, "agendamentos", "ag_aberta/votos/uid_jogador_1"), {
+        ...votoJ1,
+        ehMestre: true,
+      })
+    );
+
+    // Jogador 1 não pode votar em agendamento encerrado
+    await assertFails(setDoc(doc(j1Db, "agendamentos", "ag_fechada/votos/uid_jogador_1"), votoJ1));
+
+    // Mestre pode votar com ehMestre: true e pode excluir votos para limpeza
+    await assertSucceeds(
+      setDoc(doc(mestreDb, "agendamentos", "ag_aberta/votos/uid_mestre"), {
+        uid: "uid_mestre",
+        nomeExibicao: "Mestre",
+        ehMestre: true,
+        slots: ["2026-12-05T19:00"],
+        atualizadoEm: "2026-12-01T14:12:00.000Z",
+      })
+    );
+    await assertSucceeds(deleteDoc(doc(mestreDb, "agendamentos", "ag_aberta/votos/uid_jogador_1")));
+  });
 });

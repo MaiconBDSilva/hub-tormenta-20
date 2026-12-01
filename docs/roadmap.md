@@ -15,16 +15,15 @@ flowchart TD
 
 ---
 
-### 1ª Prioridade: Agenda Estilo *When2Meet* (Próxima Sessão)
+### 1ª Prioridade: Agenda Estilo *When2Meet* (Próxima Sessão) *(Concluído)*
 
 * **Objetivo:** Facilitar a marcação de sessões da mesa através de uma grade matricial interativa de datas e horários disponíveis.
-* **Diferencial Temático:** Em vez de exibir apenas o nome do jogador, as células selecionadas exibirão o avatar e nome do herói vinculado.
-* **Arquitetura Prevista:**
-  - **Rota:** `/agenda`.
-  - **Coleção no Firestore:** `agendamentos/{agendamentoId}`.
-  - **Subcoleção:** `agendamentos/{agendamentoId}/votos/{uidUsuario}` com a lista de slots marcados.
-  - **Heatmap Visual:** Células variam em intensidade de cor (pedra $\rightarrow$ âmbar $\rightarrow$ esmeralda) conforme a quantidade de aventureiros confirmados naquele horário.
-  - **Ação do Mestre:** Botão de "Bater o Martelo", que encerra a votação e atualiza instantaneamente o documento `configuracoes/campanha` com a data e horário definidos, refletindo na Home.
+* **Diferencial Temático:** Em vez de exibir apenas o nome do jogador, as células selecionadas exibem o avatar e nome do herói vinculado (com fallback para conta Google / badge de Mestre).
+* **Arquitetura Implementada:**
+  - **Rota:** `/agenda` (`portal/src/app/agenda/page.tsx` + `AgendaClient.tsx`).
+  - **Coleção no Firestore:** `agendamentos/{agendamentoId}` e subcoleção `agendamentos/{agendamentoId}/votos/{uidUsuario}` com atualização em tempo real via `onSnapshot`.
+  - **Heatmap Visual & Quórum:** Células variam em intensidade de cor (pedra $\rightarrow$ âmbar $\rightarrow$ esmeralda) conforme a quantidade de aventureiros confirmados e o quórum mínimo configurável.
+  - **Ação do Mestre & Home:** Modal de criação com mini-calendário mensal, botão de "Bater o Martelo" atualizando atomicamente (`writeBatch`) `agendamentos/{id}` e `configuracoes/campanha` para a Home, reabertura de votação, histórico e botão de copiar anúncio formatado para WhatsApp/Discord.
 
 ---
 
@@ -61,35 +60,11 @@ flowchart TD
 
 ## 2. Melhorias Técnicas & Otimizações de Performance
 
-### 1. Ingestão Estática dos JSONs no Bundle Inicial (Code-Splitting Sob Demanda)
+### 1. Ingestão Estática dos JSONs no Bundle Inicial (Code-Splitting Sob Demanda) *(Concluído)*
 
-#### O Problema:
-Atualmente, os arquivos de dados do compêndio (`poderes.json` com 646 poderes, `magias.json` com 200 magias e `equipamentos.json` com 211 itens) somam alguns megabytes e são importados de forma síncrona no topo de suas respectivas abas (`import compendio... from '@/dados/...'`).
+#### O Problema Resolvido:
+Os arquivos de dados do compêndio (`poderes.json` com 646 poderes, `magias.json` com 200 magias e `equipamentos.json` com 211 itens) eram importados de forma síncrona no topo de suas respectivas abas, inflando o bundle inicial da rota `/personagens/[id]`.
 
-Como resultado:
-- Sempre que um usuário acessa a rota `/personagens/[id]`, o navegador é obrigado a baixar e fazer parse de todo o catálogo de mais de 1.000 itens logo no carregamento inicial da página.
-- Isso ocorre mesmo que o jogador vá apenas ler anotações rápidas ou consultar PV/PM, sem jamais abrir os modais de compêndio.
-- Conforme novos suplementos forem adicionados (ex: *Ameaças de Arton*, *Atlas de Arton*, *Guia de NPCs*), o bundle JavaScript crescerá, degradando o tempo de carregamento inicial (*First Load JS*) e aumentando o consumo de dados móveis.
-
-#### A Solução Arquitetural:
-Adotar **Lazy Loading / Code-Splitting Dinâmico** via `dynamic import()` do JavaScript:
-
-1. **Carregamento Just-in-Time:** O estado inicial dos catálogos começa como `null` ou array vazio (`[]`), com uma flag booleana de carregamento (`carregandoCompendio`).
-2. **Disparo no Clique do Modal:** A importação do arquivo JSON só é disparada no momento em que o usuário clica no botão *"Aprender Magia"*, *"Adicionar Poder"* ou *"Abrir Compêndio"*:
-   ```typescript
-   const abrirModalCompendio = async () => {
-     setModalAberto(true);
-     if (catalogo.length === 0) {
-       setCarregando(true);
-       const modulo = await import("@/dados/equipamentos.json");
-       const dadosNormalizados = modulo.items.map(converterItemFoundryParaEquipamento);
-       setCatalogo(dadosNormalizados);
-       setCarregando(false);
-     }
-   };
-   ```
-3. **Benefícios Imediatos:**
-   - **Redução de até ~70% no peso do bundle inicial da ficha.**
-   - O carregamento da página do personagem fica instantâneo.
-   - O compêndio é baixado em segundo plano e cacheado em memória para aberturas subsequentes.
-   - Escalabilidade ilimitada: no futuro, centenas de novos monstros e itens poderão ser adicionados aos dados sem impactar a navegação geral da ficha.
+#### Solução Implementada:
+- **Lazy Loading / Code-Splitting Dinâmico:** `AbaPoderes.tsx`, `AbaMagias.tsx` e `AbaEquipamentos.tsx` agora carregam os catálogos sob demanda via `import("@/dados/...")` dentro de `useEffect`, disparado apenas quando o modal do compêndio é aberto e o estado em memória ainda está vazio.
+- **Cache em Memória & Estado de Carregamento:** Cada aba exibe estado de loading (`carregandoCatalogo`) na primeira abertura e mantém os itens normalizados em estado para aberturas subsequentes sem novo download.

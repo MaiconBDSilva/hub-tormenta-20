@@ -61,6 +61,114 @@ service cloud.firestore {
         (!('fotoUrl' in data) || data.fotoUrl == null || (data.fotoUrl is string && data.fotoUrl.size() <= 2048));
     }
 
+    // Verifica se a enquete de agendamento existe e está com status "aberta"
+    function agendamentoEstaAberto(agendamentoId) {
+      return exists(/databases/$(database)/documents/agendamentos/$(agendamentoId)) &&
+        get(/databases/$(database)/documents/agendamentos/$(agendamentoId)).data.status == "aberta";
+    }
+
+    // Valida estrutura e tipos da enquete de agendamento (criação e atualização)
+    function isValidAgendamento() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          "titulo",
+          "status",
+          "datas",
+          "horaInicio",
+          "horaFim",
+          "quorumMinimo",
+          "fusoHorario",
+          "sincronizadoComHome",
+          "criadoPorUid",
+          "criadoPorNome",
+          "criadoEm",
+          "atualizadoEm"
+        ]) &&
+        data.keys().hasOnly([
+          "titulo",
+          "descricao",
+          "status",
+          "datas",
+          "horaInicio",
+          "horaFim",
+          "quorumMinimo",
+          "fusoHorario",
+          "sincronizadoComHome",
+          "sessaoConfirmada",
+          "criadoPorUid",
+          "criadoPorNome",
+          "criadoEm",
+          "atualizadoEm"
+        ]) &&
+        data.titulo is string &&
+        data.titulo.size() >= 1 &&
+        data.titulo.size() <= 160 &&
+        data.status in ["aberta", "confirmada", "cancelada"] &&
+        data.datas is list &&
+        data.datas.size() >= 1 &&
+        data.datas.size() <= 14 &&
+        data.horaInicio is int &&
+        data.horaFim is int &&
+        data.horaInicio >= 0 &&
+        data.horaInicio <= 23 &&
+        data.horaFim >= 1 &&
+        data.horaFim <= 24 &&
+        data.horaInicio < data.horaFim &&
+        data.quorumMinimo is int &&
+        data.quorumMinimo >= 1 &&
+        data.quorumMinimo <= 20 &&
+        data.fusoHorario == "America/Sao_Paulo" &&
+        data.sincronizadoComHome is bool &&
+        data.criadoPorUid is string &&
+        data.criadoPorUid.size() >= 1 &&
+        data.criadoPorUid.size() <= 128 &&
+        data.criadoPorNome is string &&
+        data.criadoPorNome.size() >= 1 &&
+        data.criadoPorNome.size() <= 200 &&
+        data.criadoEm is string &&
+        data.criadoEm.size() <= 64 &&
+        data.atualizadoEm is string &&
+        data.atualizadoEm.size() <= 64 &&
+        (!('descricao' in data) || data.descricao == null || (data.descricao is string && data.descricao.size() <= 500)) &&
+        (!('sessaoConfirmada' in data) || data.sessaoConfirmada == null || data.sessaoConfirmada is map);
+    }
+
+    // Valida estrutura e tipos do voto de disponibilidade em agendamento
+    function isValidVoto(userId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          "uid",
+          "nomeExibicao",
+          "ehMestre",
+          "slots",
+          "atualizadoEm"
+        ]) &&
+        data.keys().hasOnly([
+          "uid",
+          "nomeExibicao",
+          "avatarUrl",
+          "personagemId",
+          "personagemNome",
+          "ehMestre",
+          "slots",
+          "atualizadoEm"
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.ehMestre is bool &&
+        data.ehMestre == ehMestre() &&
+        data.nomeExibicao is string &&
+        data.nomeExibicao.size() >= 1 &&
+        data.nomeExibicao.size() <= 200 &&
+        (!('avatarUrl' in data) || data.avatarUrl == null || (data.avatarUrl is string && data.avatarUrl.size() <= 2048)) &&
+        (!('personagemId' in data) || data.personagemId == null || (data.personagemId is string && data.personagemId.size() <= 128)) &&
+        (!('personagemNome' in data) || data.personagemNome == null || (data.personagemNome is string && data.personagemNome.size() <= 200)) &&
+        data.slots is list &&
+        data.slots.size() <= 336 &&
+        data.atualizadoEm is string &&
+        data.atualizadoEm.size() <= 64;
+    }
+
     // ===============================================================
     // 1. Configurações da Campanha (substitui campanha.json)
     // ===============================================================
@@ -131,6 +239,34 @@ service cloud.firestore {
         allow read, write: if isAuthenticated() && (
           ehMestre() ||
           ehDonoDoPersonagem(personagemId)
+        );
+      }
+    }
+
+    // ===============================================================
+    // 4. Agendamentos de Sessão e Votos de Disponibilidade
+    // ===============================================================
+    match /agendamentos/{agendamentoId} {
+      // Leitura: pública para exibição das enquetes e disponibilidade
+      allow read: if true;
+
+      // Criação e atualização: exclusivas do Mestre com validação completa
+      allow create, update: if ehMestre() && isValidAgendamento();
+
+      // Exclusão: exclusiva do Mestre
+      allow delete: if ehMestre();
+
+      // Subcoleção de votos por usuário
+      match /votos/{userId} {
+        allow read: if true;
+
+        allow create, update: if isOwner(userId) &&
+          agendamentoEstaAberto(agendamentoId) &&
+          isValidVoto(userId);
+
+        allow delete: if ehMestre() || (
+          isOwner(userId) &&
+          agendamentoEstaAberto(agendamentoId)
         );
       }
     }

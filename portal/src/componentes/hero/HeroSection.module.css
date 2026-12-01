@@ -45,6 +45,14 @@
   @apply text-sm text-stone-400 flex items-center justify-center gap-2 mt-2;
 }
 
+.agendaCtaWrapper {
+  @apply mt-3 flex justify-center;
+}
+
+.agendaCtaLink {
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-950/60 border border-amber-500/40 text-xs font-serif font-bold text-amber-300 hover:bg-amber-900/60 hover:border-amber-400 transition-colors;
+}
+
 .sessionFooterRow {
   @apply mt-4 pt-3 border-t border-stone-800/80 flex items-center justify-between text-xs text-stone-400;
 }

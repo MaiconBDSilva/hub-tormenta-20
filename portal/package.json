@@ -6,6 +6,7 @@
     "build:wiki": "cd wiki-quartz && npx quartz build -d content -o ../public/wiki",
     "build": "next build",
     "dev": "next dev",
+    "emulators": "npx -y firebase-tools@latest --config ../firebase.json emulators:start --only auth,firestore --project hub-tormenta-20 --import=../.firebase-emulator-data --export-on-exit=../.firebase-emulator-data",
     "lint": "eslint .",
     "start": "next start",
     "test": "vitest run",

@@ -1,4 +1,6 @@
 import React from "react";
+import Link from "next/link";
+import { Calendar } from "lucide-react";
 import styles from "./HeroSection.module.css";
 
 export interface SessionCardProps {
@@ -24,6 +26,7 @@ export default function SessionCard({
   const statusFormatado = statusDaSessao.toLowerCase();
   const ehConfirmada = statusFormatado === "confirmada";
   const ehCancelada = statusFormatado === "cancelada";
+  const ehEmVotacao = statusFormatado === "em votação";
 
   const getStatusClass = () => {
     if (ehConfirmada) return styles.statusConfirmed;
@@ -70,6 +73,15 @@ export default function SessionCard({
       <p className={styles.sessionDateText}>
         <span>📅 {dataProximaSessao}</span>
       </p>
+
+      {ehEmVotacao && (
+        <div className={styles.agendaCtaWrapper}>
+          <Link href="/agenda" className={styles.agendaCtaLink}>
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Votar na Agenda da Mesa</span>
+          </Link>
+        </div>
+      )}
 
       <div className={styles.sessionFooterRow}>
         <span>

@@ -118,6 +118,17 @@ export interface PersonagemRPG {
 
 ---
 
+### 1.4. Coleção `agendamentos` & Subcoleção `votos`
+Coordena as votações estilo *When2Meet* em tempo real (`onSnapshot`) no fuso Horário de Brasília (`America/Sao_Paulo`).
+
+#### Documento: `agendamentos/{agendamentoId}`
+- **Leitura:** pública.
+- **Escrita/Exclusão:** exclusiva do Mestre (com validação de limites para `datas` 1..14, `horaInicio < horaFim` e `quorumMinimo` 1..20).
+- **Subcoleção `agendamentos/{agendamentoId}/votos/{uidUsuario}`:** leitura pública; criação/atualização permitida apenas ao próprio usuário autenticado (`isOwner(userId)`) enquanto `status == "aberta"`, validando que `ehMestre == ehMestre()` (anti-spoofing).
+- **Integração Atômica:** Ao "Bater o Martelo", `agendaService.confirmarAgendamento` atualiza `agendamentos/{agendamentoId}` e `configuracoes/campanha` no mesmo `writeBatch`.
+
+---
+
 ## 2. Ciclo de Vida da Moderação de Ficha
 
 ```mermaid
